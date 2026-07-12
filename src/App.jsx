@@ -146,6 +146,38 @@ export default function App() {
     if (!playing) audioRef.current.play();
   };
 
+  // Group episodes by podcast name, preserving original indices
+  const groups = episodes.reduce((acc, ep, idx) => {
+    const key = ep.podcast;
+    if (!acc.has(key)) acc.set(key, { podcast: key, coverUrl: ep.coverUrl, episodes: [] });
+    acc.get(key).episodes.push({ ...ep, originalIdx: idx });
+    return acc;
+  }, new Map());
+  const seriesList = [...groups.values()];
+
+  // Track which groups are expanded; auto-expand the active group
+  const activeGroupKey = episode?.podcast || null;
+  const [expandedGroups, setExpandedGroups] = useState(new Set());
+
+  // Auto-expand active group when episode changes
+  useEffect(() => {
+    if (activeGroupKey) {
+      setExpandedGroups(prev => {
+        const next = new Set(prev);
+        next.add(activeGroupKey);
+        return next;
+      });
+    }
+  }, [activeGroupKey]);
+
+  const toggleGroup = (key) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  };
+
   return (
     <div className="app-container">
       <header className="app-header">
@@ -166,35 +198,63 @@ export default function App() {
       <main className="app-main">
         {/* Sidebar */}
         <section className="sidebar-panel" aria-label="Podcast Playlist">
-          <h2 className="panel-title">Episodes</h2>
+          <h2 className="panel-title">Library</h2>
           <div className="playlist-container">
             {episodes.length === 0 ? (
               <div className="loading-placeholder">Loading playlist...</div>
             ) : (
-              episodes.map((ep, idx) => (
-                <div
-                  key={ep.id}
-                  className={`playlist-item ${idx === episodeIdx ? 'active' : ''}`}
-                  onClick={() => selectEpisode(idx)}
-                  role="button"
-                  tabIndex="0"
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectEpisode(idx); }}
-                >
-                  <img src={`${BASE}${ep.coverUrl}`} alt="" className="item-cover" />
-                  <div className="item-details">
-                    <div className="item-title">{ep.title}</div>
-                    <div className="item-meta">
-                      <span>{ep.podcast}</span>
-                      <span>{ep.duration}</span>
+              seriesList.map(series => {
+                const isExpanded = expandedGroups.has(series.podcast);
+                const isActiveSeries = activeGroupKey === series.podcast;
+                return (
+                  <div key={series.podcast} className={`series-group ${isActiveSeries ? 'active-series' : ''}`}>
+                    <div
+                      className="series-header"
+                      onClick={() => toggleGroup(series.podcast)}
+                      role="button"
+                      tabIndex="0"
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleGroup(series.podcast); }}
+                      aria-expanded={isExpanded}
+                    >
+                      <img src={`${BASE}${series.coverUrl}`} alt="" className="series-cover" />
+                      <div className="series-info">
+                        <div className="series-name">{series.podcast}</div>
+                        <div className="series-meta">{series.episodes.length} episodes</div>
+                      </div>
+                      <span className={`material-symbols-rounded series-chevron ${isExpanded ? 'expanded' : ''}`}>
+                        expand_more
+                      </span>
                     </div>
+                    {isExpanded && (
+                      <div className="series-episodes">
+                        {series.episodes.map((ep, epNum) => (
+                          <div
+                            key={ep.id}
+                            className={`playlist-item ${ep.originalIdx === episodeIdx ? 'active' : ''}`}
+                            onClick={() => selectEpisode(ep.originalIdx)}
+                            role="button"
+                            tabIndex="0"
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectEpisode(ep.originalIdx); }}
+                          >
+                            <span className="ep-number">{epNum + 1}</span>
+                            <div className="item-details">
+                              <div className="item-title">{ep.title}</div>
+                              <div className="item-meta">
+                                <span>{ep.duration}</span>
+                              </div>
+                            </div>
+                            {ep.originalIdx === episodeIdx && playing && (
+                              <span className="playing-indicator">
+                                <span className="bar" /><span className="bar" /><span className="bar" />
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {idx === episodeIdx && playing && (
-                    <span className="playing-indicator">
-                      <span className="bar" /><span className="bar" /><span className="bar" />
-                    </span>
-                  )}
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>
