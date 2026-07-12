@@ -53,9 +53,9 @@ export default function App() {
       .then(r => r.text())
       .then(text => {
         const parsed = [];
-        const blocks = text.split(/\n\n+/);
+        const blocks = text.split(/\r?\n\r?\n+/);
         for (const block of blocks) {
-          const lines = block.trim().split('\n');
+          const lines = block.trim().split(/\r?\n/);
           const timeLine = lines.find(l => l.includes('-->'));
           if (!timeLine) continue;
           const [startStr, endStr] = timeLine.split('-->').map(s => s.trim());

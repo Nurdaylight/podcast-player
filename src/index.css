@@ -215,6 +215,7 @@ body::after {
   grid-template-columns: 280px 1fr;
   flex-grow: 1;
   overflow: hidden;
+  min-height: 0; /* Critical: allow grid children to scroll */
 }
 
 /* Left Column: Sidebar */
@@ -224,8 +225,8 @@ body::after {
   padding: 24px;
   display: flex;
   flex-direction: column;
+  min-height: 0; /* Allow children to scroll */
   overflow: hidden;
-  min-height: 0; /* Allow flex child to shrink for scrolling */
 }
 
 .sidebar-panel .panel-title {
