@@ -225,6 +225,7 @@ body::after {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-height: 0; /* Allow flex child to shrink for scrolling */
 }
 
 .sidebar-panel .panel-title {
@@ -242,7 +243,8 @@ body::after {
   flex-direction: column;
   gap: 4px;
   overflow-y: auto;
-  height: calc(100% - 30px);
+  flex-grow: 1;
+  min-height: 0; /* Critical: allows overflow-y to work inside flex */
   padding-right: 4px;
 }
 
